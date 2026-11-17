@@ -14,6 +14,7 @@ BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
 GRAY = (200, 200, 200)
 RED = (255, 0, 0)
+YELLOW=(255,255,0)
 
 # 棋盘数据 (0空, 1黑, 2白)
 board = [[0 for _ in range(8)] for _ in range(8)]
@@ -78,11 +79,14 @@ def draw_board():
             elif board[r][c] == 2:
                 pygame.draw.circle(screen, WHITE, (c*SIZE + SIZE//2, r*SIZE + SIZE//2), SIZE//2 - 5)
 
+    #实时计算比分
+    black_score = sum(row.count(1) for row in board)
+    white_score = sum(row.count(2) for row in board)
+    score_text = f"比分({black_score}:{white_score})"
+    
     # 判断游戏是否结束，并显示不同状态
     if not has_valid_move(1) and not has_valid_move(2):
         # 双方都不能下，游戏结束
-        black_score = sum(row.count(1) for row in board)
-        white_score = sum(row.count(2) for row in board)
         if black_score > white_score:
             status_text = f"游戏结束：黑棋胜 ({black_score}:{white_score})"
         elif white_score > black_score:
@@ -95,8 +99,12 @@ def draw_board():
         status_text = "黑棋回合" if current_turn == 1 else "白棋回合"
         text_color = GRAY
 
-    text_surface = font.render(status_text, True, text_color)
-    screen.blit(text_surface, (10, 10))
+    #文字渲染
+    text_surface_status = font.render(status_text, True, text_color)
+    screen.blit(text_surface_status, (10, 10))
+    text_surface_score = font.render(score_text, True, YELLOW)
+    screen.blit(text_surface_score, (10, 50))
+
 
 # 主循环
 running = True
