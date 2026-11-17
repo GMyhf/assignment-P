@@ -1,18 +1,19 @@
 import pygame
 import sys
 
-# 1. 初始化
+# 初始化
 pygame.init()
 WIDTH, HEIGHT = 640, 640
 SIZE = 80
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("黑白棋 - 双人对战版")
+pygame.display.set_caption("黑白棋 - 带Pass判定")
 
 # 颜色
-GREEN = (0, 128, 0)
+GREEN = (0, 80, 0)
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
 GRAY = (200, 200, 200)
+RED = (255, 0, 0)
 
 # 棋盘数据 (0空, 1黑, 2白)
 board = [[0 for _ in range(8)] for _ in range(8)]
@@ -21,52 +22,49 @@ board[4][4] = 2
 board[3][4] = 1
 board[4][3] = 1
 
-current_turn = 1 # 1黑, 2白
+current_turn = 1 # 黑
 font = pygame.font.SysFont('simhei', 30)
 
-# 8个方向向量
 DIRECTIONS = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
 
 def is_valid_move(r, c, player):
     """判断在 (r, c) 落子是否合法"""
     if board[r][c] != 0:
         return False
-    
     opponent = 3 - player
-    
     for dr, dc in DIRECTIONS:
         nr, nc = r + dr, c + dc
         found_opponent = False
-        # 沿着这个方向找对方棋子
         while 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == opponent:
             found_opponent = True
             nr += dr
             nc += dc
-        # 如果夹住了并遇到自己的棋子，合法
         if found_opponent and 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == player:
             return True
-            
+    return False
+
+# 检查某方是否有合法落子点
+def has_valid_move(player):
+    for r in range(8):
+        for c in range(8):
+            if is_valid_move(r, c, player):
+                return True
     return False
 
 def flip_pieces(r, c, player):
-    """在 (r, c) 落子并翻转"""
     board[r][c] = player
     opponent = 3 - player
-    
     for dr, dc in DIRECTIONS:
         nr, nc = r + dr, c + dc
         to_flip = []
-        
         while 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == opponent:
             to_flip.append((nr, nc))
             nr += dr
             nc += dc
-            
-        # 确认末端是自己的棋子，才执行翻转
         if to_flip and 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == player:
             for fr, fc in to_flip:
                 board[fr][fc] = player
-
+    # 画棋盘
 def draw_board():
     screen.fill(GREEN)
     for i in range(1, 8):
@@ -80,9 +78,24 @@ def draw_board():
             elif board[r][c] == 2:
                 pygame.draw.circle(screen, WHITE, (c*SIZE + SIZE//2, r*SIZE + SIZE//2), SIZE//2 - 5)
 
-    # 绘制文字提示
-    turn_text = "黑棋回合" if current_turn == 1 else "白棋回合"
-    text_surface = font.render(turn_text, True, GRAY)
+    # 判断游戏是否结束，并显示不同状态
+    if not has_valid_move(1) and not has_valid_move(2):
+        # 双方都不能下，游戏结束
+        black_score = sum(row.count(1) for row in board)
+        white_score = sum(row.count(2) for row in board)
+        if black_score > white_score:
+            status_text = f"游戏结束：黑棋胜 ({black_score}:{white_score})"
+        elif white_score > black_score:
+            status_text = f"游戏结束：白棋胜 ({black_score}:{white_score})"
+        else:
+            status_text = f"游戏结束：平局 ({black_score}:{white_score})"
+        text_color = RED
+    else:
+        # 游戏进行中
+        status_text = "黑棋回合" if current_turn == 1 else "白棋回合"
+        text_color = GRAY
+
+    text_surface = font.render(status_text, True, text_color)
     screen.blit(text_surface, (10, 10))
 
 # 主循环
@@ -92,22 +105,34 @@ while running:
         if event.type == pygame.QUIT:
             running = False
             
-        # 监听鼠标点击
         if event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1: # 左键点击
-                # 获取鼠标坐标
+            if event.button == 1:
+                # 如果游戏已经结束，点击无效
+                if not has_valid_move(1) and not has_valid_move(2):
+                    continue
+
                 mouse_x, mouse_y = event.pos
-                # 将像素坐标转换成棋盘的行列 (0-7)
                 c = mouse_x // SIZE
                 r = mouse_y // SIZE
                 
-                # 确保点在棋盘内
                 if 0 <= r < 8 and 0 <= c < 8:
-                    # 判断是否合法
                     if is_valid_move(r, c, current_turn):
                         flip_pieces(r, c, current_turn)
-                        # 切换回合
-                        current_turn = 3 - current_turn
+                        
+                        # 新增：自动 Pass 判定逻辑
+                        next_player = 3 - current_turn
+                        
+                        if has_valid_move(next_player):
+                            # 对方能下，正常换人
+                            current_turn = next_player
+                        else:
+                            # 对方不能下，看看自己还能不能下
+                            if has_valid_move(current_turn):
+                                # 自己还能下，保持当前回合不变（自动跳过对方）
+                                print(f"玩家 {next_player} 自动跳过！")
+                            else:
+                                # 双方都不能下，游戏结束，不用换人了
+                                print("双方均无处可下，游戏结束！")
 
     draw_board()
     pygame.display.flip()
