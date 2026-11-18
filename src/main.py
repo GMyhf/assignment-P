@@ -6,7 +6,7 @@ pygame.init()
 WIDTH, HEIGHT = 640, 640
 SIZE = 80
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("黑白棋 - 带Pass判定")
+pygame.display.set_caption("黑白棋")
 
 # 颜色
 GREEN = (0, 80, 0)
@@ -55,7 +55,14 @@ def has_valid_move(player):
             if is_valid_move(r, c, player):
                 return True
     return False
-
+# 记录合法落子点
+def valid_move_list(player):
+    validlist=[]
+    for r in range(8):
+        for c in range(8):
+            if is_valid_move(r, c, player):
+                validlist.append((r,c))
+    return(validlist)
 def flip_pieces(r, c, player):
     board[r][c] = player
     opponent = 3 - player
@@ -69,7 +76,33 @@ def flip_pieces(r, c, player):
         if to_flip and 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == player:
             for fr, fc in to_flip:
                 board[fr][fc] = player
-
+# 记录吃子数
+def count_flip_pieces(r,c,player):
+    total_count=0
+    opponent = 3 - player
+    for dr, dc in DIRECTIONS:
+        nr, nc = r + dr, c + dc
+        to_flip = []
+        while 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == opponent:
+            to_flip.append((nr, nc))
+            nr += dr
+            nc += dc
+        if to_flip and 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == player:
+            total_count+=len(to_flip)
+    return total_count
+#最佳策略，此版本为最简单难度ai，故命名为策略1
+def get_best_move1(player):
+    moves = valid_move_list(player)
+    if not moves:
+        return None
+    best_move = moves[0]
+    max_flips=0
+    for r,c in moves:
+        flips = count_flip_pieces(r,c,player)
+        if flips > max_flips:
+            max_flips = flips
+            best_move = (r, c)
+    return best_move
 # 画棋盘
 def draw_board():
     screen.fill(GREEN)
@@ -115,17 +148,25 @@ def draw_menu():
     screen.fill(BLUE)
     title_font = pygame.font.SysFont('simhei', 60)
     title = title_font.render("黑白棋", True, YELLOW)
-    screen.blit(title, (240, 100))
+    title_rect = title.get_rect()
+    title_rect.center = (WIDTH // 2, 150)
+    screen.blit(title, title_rect)
     
     rect_pvp = pygame.Rect(200, 250, 240, 60)
     rect_pve = pygame.Rect(200, 350, 240, 60)
     pygame.draw.rect(screen, WHITE, rect_pvp)
     pygame.draw.rect(screen, WHITE, rect_pve)
-    font_btn = pygame.font.SysFont('simhei', 30)
-    text_pvp = font_btn.render("双人对战", True, BLACK)
-    text_pve = font_btn.render("人机对战", True, BLACK)
-    screen.blit(text_pvp, (265, 265))
-    screen.blit(text_pve, (265, 365))
+    mode_font = pygame.font.SysFont('simhei', 30)
+    text_pvp = mode_font.render("双人对战", True, BLACK)
+    text_pve = mode_font.render("人机对战", True, BLACK)
+    # 文字居中
+    text_pvp_rect = text_pvp.get_rect()
+    text_pvp_rect.center = (200 + 240 // 2, 250 + 60 // 2) 
+    screen.blit(text_pvp, text_pvp_rect)
+    text_pve_rect = text_pve.get_rect()
+    text_pve_rect.center = (200 + 240 // 2, 350 + 60 // 2)
+    screen.blit(text_pve, text_pve_rect)
+    
 
 
 # 主循环
