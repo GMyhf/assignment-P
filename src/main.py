@@ -15,6 +15,7 @@ WHITE = (255, 255, 255)
 GRAY = (200, 200, 200)
 RED = (255, 0, 0)
 YELLOW=(255,255,0)
+BLUE=(0,0,255)
 
 # 棋盘数据 (0空, 1黑, 2白)
 board = [[0 for _ in range(8)] for _ in range(8)]
@@ -25,6 +26,9 @@ board[4][3] = 1
 
 current_turn = 1 # 黑
 font = pygame.font.SysFont('simhei', 30)
+
+game_state = "MENU"
+game_mode = 1
 
 DIRECTIONS = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
 
@@ -65,7 +69,8 @@ def flip_pieces(r, c, player):
         if to_flip and 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == player:
             for fr, fc in to_flip:
                 board[fr][fc] = player
-    # 画棋盘
+
+# 画棋盘
 def draw_board():
     screen.fill(GREEN)
     for i in range(1, 8):
@@ -79,7 +84,7 @@ def draw_board():
             elif board[r][c] == 2:
                 pygame.draw.circle(screen, WHITE, (c*SIZE + SIZE//2, r*SIZE + SIZE//2), SIZE//2 - 5)
 
-    #实时计算比分
+    # 实时计算比分
     black_score = sum(row.count(1) for row in board)
     white_score = sum(row.count(2) for row in board)
     score_text = f"比分({black_score}:{white_score})"
@@ -99,11 +104,28 @@ def draw_board():
         status_text = "黑棋回合" if current_turn == 1 else "白棋回合"
         text_color = GRAY
 
-    #文字渲染
+    # 文字渲染
     text_surface_status = font.render(status_text, True, text_color)
     screen.blit(text_surface_status, (10, 10))
     text_surface_score = font.render(score_text, True, YELLOW)
     screen.blit(text_surface_score, (10, 50))
+
+# 画菜单
+def draw_menu():
+    screen.fill(BLUE)
+    title_font = pygame.font.SysFont('simhei', 60)
+    title = title_font.render("黑白棋", True, YELLOW)
+    screen.blit(title, (240, 100))
+    
+    rect_pvp = pygame.Rect(200, 250, 240, 60)
+    rect_pve = pygame.Rect(200, 350, 240, 60)
+    pygame.draw.rect(screen, WHITE, rect_pvp)
+    pygame.draw.rect(screen, WHITE, rect_pve)
+    font_btn = pygame.font.SysFont('simhei', 30)
+    text_pvp = font_btn.render("双人对战", True, BLACK)
+    text_pve = font_btn.render("人机对战", True, BLACK)
+    screen.blit(text_pvp, (265, 265))
+    screen.blit(text_pve, (265, 365))
 
 
 # 主循环
@@ -115,34 +137,50 @@ while running:
             
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
-                # 如果游戏已经结束，点击无效
-                if not has_valid_move(1) and not has_valid_move(2):
-                    continue
+                if game_state == "MENU":
+                    # 双人按钮
+                    if pygame.Rect(200, 250, 240, 60).collidepoint(event.pos):
+                        game_mode = 1
+                        game_state = "PLAYING"
+                    # 人机按钮
+                    elif pygame.Rect(200, 350, 240, 60).collidepoint(event.pos):
+                        game_mode = 2
+                        game_state = "PLAYING"
 
-                mouse_x, mouse_y = event.pos
-                c = mouse_x // SIZE
-                r = mouse_y // SIZE
+                elif game_state == "PLAYING":
+                    # 如果游戏已经结束，点击无效
+                    if not has_valid_move(1) and not has_valid_move(2):
+                        continue
+
+                    mouse_x, mouse_y = event.pos
+                    c = mouse_x // SIZE
+                    r = mouse_y // SIZE
                 
-                if 0 <= r < 8 and 0 <= c < 8:
-                    if is_valid_move(r, c, current_turn):
-                        flip_pieces(r, c, current_turn)
+                    if 0 <= r < 8 and 0 <= c < 8:
+                        if is_valid_move(r, c, current_turn):
+                            flip_pieces(r, c, current_turn)
                         
-                        # 新增：自动 Pass 判定逻辑
-                        next_player = 3 - current_turn
+                            # 自动 Pass 判定逻辑
+                            next_player = 3 - current_turn
                         
-                        if has_valid_move(next_player):
-                            # 对方能下，正常换人
-                            current_turn = next_player
-                        else:
-                            # 对方不能下，看看自己还能不能下
-                            if has_valid_move(current_turn):
-                                # 自己还能下，保持当前回合不变（自动跳过对方）
-                                print(f"玩家 {next_player} 自动跳过！")
+                            if has_valid_move(next_player):
+                                # 对方能下，正常换人
+                                current_turn = next_player
                             else:
-                                # 双方都不能下，游戏结束，不用换人了
-                                print("双方均无处可下，游戏结束！")
+                                # 对方不能下，看看自己还能不能下
+                                if has_valid_move(current_turn):
+                                    # 自己还能下，保持当前回合不变（自动跳过对方）
+                                    print(f"玩家 {next_player} 自动跳过！")
+                                else:
+                                    # 双方都不能下，游戏结束，不用换人了
+                                    print("双方均无处可下，游戏结束！")
 
-    draw_board()
+    # 渲染画面
+    if game_state == "MENU":
+        draw_menu()
+    elif game_state == "PLAYING":
+        draw_board()
+        
     pygame.display.flip()
 
 pygame.quit()
