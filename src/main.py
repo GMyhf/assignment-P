@@ -103,6 +103,16 @@ def get_best_move1(player):
             max_flips = flips
             best_move = (r, c)
     return best_move
+def end_turn_processing(current_player):
+    global current_turn 
+    next_player = 3 - current_player
+    if has_valid_move(next_player):
+        current_turn = next_player
+    else:
+        if has_valid_move(current_player):
+            print(f"玩家 {next_player} 自动跳过！")
+        else:
+            print("双方均无处可下，游戏结束！")
 # 画棋盘
 def draw_board():
     screen.fill(GREEN)
@@ -200,22 +210,18 @@ while running:
                     if 0 <= r < 8 and 0 <= c < 8:
                         if is_valid_move(r, c, current_turn):
                             flip_pieces(r, c, current_turn)
+                            end_turn_processing(current_turn)
                         
-                            # 自动 Pass 判定逻辑
-                            next_player = 3 - current_turn
-                        
-                            if has_valid_move(next_player):
-                                # 对方能下，正常换人
-                                current_turn = next_player
-                            else:
-                                # 对方不能下，看看自己还能不能下
-                                if has_valid_move(current_turn):
-                                    # 自己还能下，保持当前回合不变（自动跳过对方）
-                                    print(f"玩家 {next_player} 自动跳过！")
-                                else:
-                                    # 双方都不能下，游戏结束，不用换人了
-                                    print("双方均无处可下，游戏结束！")
+    if game_state == "PLAYING" and game_mode == 2 and current_turn == 2:
+        draw_board() 
+        pygame.display.flip() # 先变回合再思考  
+        pygame.time.delay(1500) # 假装思考，避免连续pass时迅速填满
 
+        best_move = get_best_move1(2)
+        if best_move:
+            r, c = best_move
+            flip_pieces(r, c, 2)
+            end_turn_processing(2)
     # 渲染画面
     if game_state == "MENU":
         draw_menu()
