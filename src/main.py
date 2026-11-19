@@ -1,6 +1,7 @@
 import pygame
 import sys
-#做完策略2后发现，加入权重后反而实力较第一版只看吃子多少减弱了，反而下不过我了，推测是因为只注重位置而不进行后续预测导致的。
+import copy
+
 # 初始化
 pygame.init()
 WIDTH, HEIGHT = 640, 640
@@ -104,7 +105,7 @@ def count_flip_pieces(r,c,player):
             total_count+=len(to_flip)
     return total_count
 
-#最佳策略1，此版本为最简单难度ai，故命名为策略1
+# 最佳策略1，此版本为最简单难度ai，故命名为策略1
 def get_best_move1(player):
     moves = valid_move_list(player)
     if not moves:
@@ -135,7 +136,7 @@ def count_flip_scores(r,c,player):
     total_score += POSITION_WEIGHTS[r][c] #走的这步也算分
     return total_score
 
-#最佳策略2，此版本在1基础上增加位置权重计算，结果由数量改为权重分数，故命名为策略2
+# 最佳策略2，此版本在1基础上增加位置权重计算，结果由数量改为权重分数，故命名为策略2
 def get_best_move2(player):
     moves = valid_move_list(player)
     if not moves:
@@ -147,6 +148,74 @@ def get_best_move2(player):
         if score > max_score:
             max_score = score
             best_move = (r, c)
+    return best_move
+
+# 最佳策略3：minimax
+# 当前棋盘总分评估（为同时考虑自己和对手的走法做准备）
+def evaluate_board(player):
+    score = 0
+    opponent = 3 - player
+    # 遍历整个棋盘，根据每个位置是谁的棋子，进行加分或扣分
+    for r in range(8):
+        for c in range(8):
+            if board[r][c] == player:
+                score += POSITION_WEIGHTS[r][c]
+            elif board[r][c] == opponent:
+                score -= POSITION_WEIGHTS[r][c] # 对手占了，就要扣分！
+    return score
+
+#最佳策略3 minimax
+def minimax(depth, player):
+    #停止条件：推演到了 n 层，或结束时打分
+    if depth == 0 or not has_valid_move(1) and not has_valid_move(2):
+        return evaluate_board(player)  
+    moves = valid_move_list(player)
+    #max
+    if player == 2:  
+        max_eval = -9999
+        for r, c in moves:
+            backup = copy.deepcopy(board)
+            flip_pieces(r, c, player)
+            # 递归层数+1
+            eval = minimax(depth - 1, 1)
+            # 用双层循环把备份的棋盘数据覆盖回全局变量 board
+            for i in range(8):
+                for j in range(8):
+                    board[i][j] = backup[i][j]
+            max_eval = max(max_eval, eval)
+        return max_eval
+    #min   
+    else: 
+        min_eval = 99999
+        for r, c in moves:
+            backup = copy.deepcopy(board)
+            flip_pieces(r, c, player)    
+            eval = minimax(depth - 1, 2)
+            # 用双层循环把备份的棋盘数据覆盖回全局变量 board
+            for i in range(8):
+                for j in range(8):
+                    board[i][j] = backup[i][j]
+            min_eval = min(min_eval, eval)
+        return min_eval
+    
+def get_best_move3(depth, player):
+    moves = valid_move_list(player)
+    if not moves:
+        return None
+    best_move = moves[0]
+    max_eval = -99999
+    for r, c in moves:
+        backup = copy.deepcopy(board)
+        #调用flip_pieces函数获取走完这步后的棋盘状态，从而判断哪一步让结果最优
+        flip_pieces(r, c, player)
+        eval = minimax(depth - 1, 3 - player) 
+        # 用双层循环把备份的棋盘数据覆盖回全局变量 board
+        for i in range(8):
+            for j in range(8):
+                board[i][j] = backup[i][j]
+        if eval > max_eval:
+            max_eval = eval
+            best_move = (r, c)   
     return best_move
 
 def end_turn_processing(current_player):
@@ -261,9 +330,9 @@ while running:
     if game_state == "PLAYING" and game_mode == 2 and current_turn == 2:
         draw_board() 
         pygame.display.flip() # 先变回合再思考  
-        pygame.time.delay(1500) # 假装思考，避免连续pass时迅速填满
+        pygame.time.delay(500) # 假装思考，避免连续pass时迅速填满
 
-        best_move = get_best_move2(2) # 此版本先用难度2，后续加入难度切换
+        best_move = get_best_move3(2,2) # 此版本先用深度为2的难度3，深度越高难度3越难，后续加入难度切换
         if best_move:
             r, c = best_move
             flip_pieces(r, c, 2)
