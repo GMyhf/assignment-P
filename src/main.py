@@ -1,6 +1,6 @@
 import pygame
 import sys
-
+#做完策略2后发现，加入权重后反而实力较第一版只看吃子多少减弱了，反而下不过我了，推测是因为只注重位置而不进行后续预测导致的。
 # 初始化
 pygame.init()
 WIDTH, HEIGHT = 640, 640
@@ -16,6 +16,18 @@ GRAY = (200, 200, 200)
 RED = (255, 0, 0)
 YELLOW=(255,255,0)
 BLUE=(0,0,255)
+
+# 8x8 棋盘权重表
+POSITION_WEIGHTS = [
+    [100, -20,  10,   5,   5,  10, -20, 100],
+    [-20, -50,  -2,  -2,  -2,  -2, -50, -20],
+    [ 10,  -2,   1,   1,   1,   1,  -2,  10],
+    [  5,  -2,   1,   0,   0,   1,  -2,   5],
+    [  5,  -2,   1,   0,   0,   1,  -2,   5],
+    [ 10,  -2,   1,   1,   1,   1,  -2,  10],
+    [-20, -50,  -2,  -2,  -2,  -2, -50, -20],
+    [100, -20,  10,   5,   5,  10, -20, 100]
+]
 
 # 棋盘数据 (0空, 1黑, 2白)
 board = [[0 for _ in range(8)] for _ in range(8)]
@@ -76,7 +88,8 @@ def flip_pieces(r, c, player):
         if to_flip and 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == player:
             for fr, fc in to_flip:
                 board[fr][fc] = player
-# 记录吃子数
+
+# 记录吃子数(最佳策略1)
 def count_flip_pieces(r,c,player):
     total_count=0
     opponent = 3 - player
@@ -90,7 +103,8 @@ def count_flip_pieces(r,c,player):
         if to_flip and 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == player:
             total_count+=len(to_flip)
     return total_count
-#最佳策略，此版本为最简单难度ai，故命名为策略1
+
+#最佳策略1，此版本为最简单难度ai，故命名为策略1
 def get_best_move1(player):
     moves = valid_move_list(player)
     if not moves:
@@ -103,6 +117,38 @@ def get_best_move1(player):
             max_flips = flips
             best_move = (r, c)
     return best_move
+
+# 记录吃子分数(最佳策略2)
+def count_flip_scores(r,c,player):
+    total_score=0
+    opponent = 3 - player
+    for dr, dc in DIRECTIONS:
+        nr, nc = r + dr, c + dc
+        to_flip = []
+        while 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == opponent:
+            to_flip.append((nr, nc))
+            nr += dr
+            nc += dc
+        if to_flip and 0 <= nr < 8 and 0 <= nc < 8 and board[nr][nc] == player:
+            for x,y in to_flip:
+                total_score += POSITION_WEIGHTS[x][y]
+    total_score += POSITION_WEIGHTS[r][c] #走的这步也算分
+    return total_score
+
+#最佳策略2，此版本在1基础上增加位置权重计算，结果由数量改为权重分数，故命名为策略2
+def get_best_move2(player):
+    moves = valid_move_list(player)
+    if not moves:
+        return None
+    best_move = moves[0]
+    max_score=-99999
+    for r,c in moves:
+        score = count_flip_scores(r,c,player)
+        if score > max_score:
+            max_score = score
+            best_move = (r, c)
+    return best_move
+
 def end_turn_processing(current_player):
     global current_turn 
     next_player = 3 - current_player
@@ -217,7 +263,7 @@ while running:
         pygame.display.flip() # 先变回合再思考  
         pygame.time.delay(1500) # 假装思考，避免连续pass时迅速填满
 
-        best_move = get_best_move1(2)
+        best_move = get_best_move2(2) # 此版本先用难度2，后续加入难度切换
         if best_move:
             r, c = best_move
             flip_pieces(r, c, 2)
