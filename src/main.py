@@ -161,7 +161,7 @@ def evaluate_board(player):
             if board[r][c] == player:
                 score += POSITION_WEIGHTS[r][c]
             elif board[r][c] == opponent:
-                score -= POSITION_WEIGHTS[r][c] # 对手占了，就要扣分！
+                score -= POSITION_WEIGHTS[r][c]
     return score
 
 #最佳策略3 minimax
@@ -218,6 +218,70 @@ def get_best_move3(depth, player):
             best_move = (r, c)   
     return best_move
 
+
+# 最佳策略4：Alpha-Beta 剪枝
+def minimax_AB(depth, player, Alpha, Beta):
+    #停止条件：推演到了 n 层，或结束时打分
+    if depth == 0 or not has_valid_move(1) and not has_valid_move(2):
+        return evaluate_board(player)  
+    moves = valid_move_list(player)
+    #max
+    if player == 2:  
+        max_eval = -9999
+        for r, c in moves:
+            backup = copy.deepcopy(board)
+            flip_pieces(r, c, player)
+            # 递归层数+1
+            eval = minimax_AB(depth - 1, 1, Alpha, Beta)
+            # 用双层循环把备份的棋盘数据覆盖回全局变量 board
+            for i in range(8):
+                for j in range(8):
+                    board[i][j] = backup[i][j]
+            max_eval = max(max_eval, eval)
+            Alpha = max(Alpha, eval) # 剪枝
+            if Beta <= Alpha: #如果电脑走b就能达成此条件，则剪掉此步后续
+                break
+        return max_eval
+    #min   
+    else: 
+        min_eval = 99999
+        for r, c in moves:
+            backup = copy.deepcopy(board)
+            flip_pieces(r, c, player)    
+            eval = minimax_AB(depth - 1, 2, Alpha, Beta)
+            # 用双层循环把备份的棋盘数据覆盖回全局变量 board
+            for i in range(8):
+                for j in range(8):
+                    board[i][j] = backup[i][j]
+            min_eval = min(min_eval, eval)
+            Beta = min(Beta, eval) # 剪枝
+            if Alpha >= Beta: #如果人走出某步就能达成此条件，则剪掉此步后续
+                break
+        return min_eval
+    
+def get_best_move4(depth, player):
+    moves = valid_move_list(player)
+    if not moves:
+        return None
+    best_move = moves[0]
+    max_eval = -99999
+    Alpha=-99999
+    Beta=99999
+    for r, c in moves:
+        backup = copy.deepcopy(board)
+        #调用flip_pieces函数获取走完这步后的棋盘状态，从而判断哪一步让结果最优
+        flip_pieces(r, c, player)
+        eval = minimax_AB(depth - 1, 3 - player, Alpha, Beta) 
+        # 用双层循环把备份的棋盘数据覆盖回全局变量 board
+        for i in range(8):
+            for j in range(8):
+                board[i][j] = backup[i][j]
+        if eval > max_eval:
+            max_eval = eval
+            best_move = (r, c)
+        Alpha=max(Alpha,eval)
+    return best_move
+        
 def end_turn_processing(current_player):
     global current_turn 
     next_player = 3 - current_player
@@ -332,7 +396,7 @@ while running:
         pygame.display.flip() # 先变回合再思考  
         pygame.time.delay(500) # 假装思考，避免连续pass时迅速填满
 
-        best_move = get_best_move3(2,2) # 此版本先用深度为2的难度3，深度越高难度3越难，后续加入难度切换
+        best_move = get_best_move4(4,2) # 此版本先用深度为4的难度4，深度越高难度4越难，后续加入难度切换
         if best_move:
             r, c = best_move
             flip_pieces(r, c, 2)
