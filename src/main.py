@@ -457,7 +457,7 @@ while running:
         elif level==3:
             best_move = get_best_move3(2,2)
         elif level==4:
-            best_move = get_best_move4(4,2) # 此版本先用深度为4的难度4，深度越高难度4越难
+            best_move = get_best_move4(5,2) # 注意到此处将4改成5时，ai反而弱了很多，与预期的深度增加难度增加不符合。经查询知此现象与奇偶效应有关
         if best_move:
             r, c = best_move
             flip_pieces(r, c, 2)
