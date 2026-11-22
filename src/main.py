@@ -43,7 +43,7 @@ font = pygame.font.SysFont('simhei', 30)
 game_state = "MENU"
 game_mode = 1
 level=1
-
+history_boards=[]
 DIRECTIONS = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
 
 def is_valid_move(r, c, player):
@@ -398,11 +398,13 @@ def draw_level_choose():
     text_4_rect.center = rect_4.center
     screen.blit(text_4, text_4_rect)
 
+def save_history():
+    history_boards.append((copy.deepcopy(board),current_turn))
 # 主循环
 running = True
 while running:
-    
     for event in pygame.event.get():
+        print(event)  # ！！！！！！！！！z键始终无反应，通过此行反复检查发现是因为中文输入法无响应，需切换为英文输入z。
         if event.type == pygame.QUIT:
             running = False
         if event.type == pygame.KEYDOWN:
@@ -417,6 +419,24 @@ while running:
                     board[4][3] = 1
                     current_turn = 1
                     game_state = "MENU"
+                    history_boards.clear()
+            elif event.key == pygame.K_z and game_state == "PLAYING":
+                if game_mode == 1:  # 双人模式
+                    if len(history_boards) >= 1:
+                        board, current_turn = history_boards.pop()
+                        print("悔棋成功！")
+                    else:
+                        print("无法悔棋！")
+                elif game_mode == 2:  # 人机模式
+                    if len(history_boards) >= 1:
+                        board, current_turn = history_boards.pop()
+                    if current_turn == 2 and len(history_boards) >= 1:
+                        board, current_turn = history_boards.pop()
+                    print("悔棋成功！")
+                else:
+                    print("无法悔棋！")
+                draw_board()
+                pygame.display.flip()
         
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
@@ -455,6 +475,7 @@ while running:
                 
                     if 0 <= r < 8 and 0 <= c < 8:
                         if is_valid_move(r, c, current_turn):
+                            save_history()
                             flip_pieces(r, c, current_turn)
                             end_turn_processing(current_turn)
                         
@@ -473,6 +494,7 @@ while running:
             best_move = get_best_move4(5,2) # 注意到此处将4改成5时，ai反而弱了很多，与预期的深度增加难度增加不符合。经查询知此现象与奇偶效应有关
         if best_move:
             r, c = best_move
+            save_history()
             flip_pieces(r, c, 2)
             end_turn_processing(2)
     
