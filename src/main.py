@@ -42,6 +42,7 @@ font = pygame.font.SysFont('simhei', 30)
 
 game_state = "MENU"
 game_mode = 1
+level=1
 
 DIRECTIONS = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
 
@@ -355,8 +356,47 @@ def draw_menu():
     text_pve_rect = text_pve.get_rect()
     text_pve_rect.center = (200 + 240 // 2, 350 + 60 // 2)
     screen.blit(text_pve, text_pve_rect)
-    
 
+# 画难度选择页面  
+def draw_level_choose():
+    screen.fill(BLUE)
+    title_font = pygame.font.SysFont('simhei', 60)
+    title = title_font.render("选择AI难度", True, YELLOW)
+    title_rect = title.get_rect()
+    title_rect.center = (WIDTH // 2, 100)
+    screen.blit(title, title_rect)
+    
+    rect_1 = pygame.Rect(200, 180, 240, 60)
+    rect_2 = pygame.Rect(200, 260, 240, 60)
+    rect_3 = pygame.Rect(200, 340, 240, 60)
+    rect_4 = pygame.Rect(200, 420, 240, 60)
+
+    pygame.draw.rect(screen, WHITE, rect_1)
+    pygame.draw.rect(screen, WHITE, rect_2)
+    pygame.draw.rect(screen, WHITE, rect_3)
+    pygame.draw.rect(screen, WHITE, rect_4)
+    
+    mode_font = pygame.font.SysFont('simhei', 30)
+    text_1 = mode_font.render("简单", True, BLACK)
+    text_2 = mode_font.render("中等", True, BLACK)
+    text_3 = mode_font.render("进阶", True, BLACK)
+    text_4 = mode_font.render("困难", True, BLACK)
+
+    text_1_rect = text_1.get_rect()
+    text_1_rect.center = rect_1.center
+    screen.blit(text_1, text_1_rect)
+    
+    text_2_rect = text_2.get_rect()
+    text_2_rect.center = rect_2.center
+    screen.blit(text_2, text_2_rect)
+    
+    text_3_rect = text_3.get_rect()
+    text_3_rect.center = rect_3.center
+    screen.blit(text_3, text_3_rect)
+    
+    text_4_rect = text_4.get_rect()
+    text_4_rect.center = rect_4.center
+    screen.blit(text_4, text_4_rect)
 
 # 主循环
 running = True
@@ -375,6 +415,20 @@ while running:
                     # 人机按钮
                     elif pygame.Rect(200, 350, 240, 60).collidepoint(event.pos):
                         game_mode = 2
+                        game_state = "LEVELCHOOSE"
+
+                elif game_state == "LEVELCHOOSE":
+                    if pygame.Rect(200, 180, 240, 60).collidepoint(event.pos):
+                        level=1
+                        game_state = "PLAYING"
+                    elif pygame.Rect(200, 260, 240, 60).collidepoint(event.pos):
+                        level=2
+                        game_state = "PLAYING"
+                    elif pygame.Rect(200, 340, 240, 60).collidepoint(event.pos):
+                        level=3
+                        game_state = "PLAYING"
+                    elif pygame.Rect(200, 420, 240, 60).collidepoint(event.pos):
+                        level=4
                         game_state = "PLAYING"
 
                 elif game_state == "PLAYING":
@@ -393,10 +447,17 @@ while running:
                         
     if game_state == "PLAYING" and game_mode == 2 and current_turn == 2:
         draw_board() 
-        pygame.display.flip() # 先变回合再思考  
+        pygame.display.flip() # 先变再思考  
         pygame.time.delay(500) # 假装思考，避免连续pass时迅速填满
 
-        best_move = get_best_move4(4,2) # 此版本先用深度为4的难度4，深度越高难度4越难，后续加入难度切换
+        if level==1:
+            best_move = get_best_move2(2) #这里发现玩家战胜策略2的机会大于1，故策略2（权重）作为难度1
+        elif level==2:
+            best_move = get_best_move1(2)
+        elif level==3:
+            best_move = get_best_move3(2,2)
+        elif level==4:
+            best_move = get_best_move4(4,2) # 此版本先用深度为4的难度4，深度越高难度4越难
         if best_move:
             r, c = best_move
             flip_pieces(r, c, 2)
@@ -404,6 +465,8 @@ while running:
     # 渲染画面
     if game_state == "MENU":
         draw_menu()
+    elif game_state =="LEVELCHOOSE":
+        draw_level_choose()
     elif game_state == "PLAYING":
         draw_board()
         
