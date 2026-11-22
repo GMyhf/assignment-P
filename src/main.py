@@ -401,10 +401,23 @@ def draw_level_choose():
 # 主循环
 running = True
 while running:
+    
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-            
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                if game_state == "MENU":
+                    running = False
+                else:
+                    board = [[0 for i in range(8)] for i in range(8)]
+                    board[3][3] = 2
+                    board[4][4] = 2
+                    board[3][4] = 1
+                    board[4][3] = 1
+                    current_turn = 1
+                    game_state = "MENU"
+        
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
                 if game_state == "MENU":
@@ -462,6 +475,7 @@ while running:
             r, c = best_move
             flip_pieces(r, c, 2)
             end_turn_processing(2)
+    
     # 渲染画面
     if game_state == "MENU":
         draw_menu()
