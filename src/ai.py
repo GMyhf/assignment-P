@@ -126,12 +126,12 @@ def get_best_move3(depth, player):
     max_eval = -999999
     for r, c in moves:
         backup = copy.deepcopy(logic.board)
-        #调用flip_pieces函数获取走完这步后的棋盘状态，从而判断哪一步让结果最优
+        # 调用flip_pieces函数获取走完这步后的棋盘状态，从而判断哪一步让结果最优
         logic.flip_pieces(r, c, player)
         eval = minimax(depth - 1, 3 - player)
         # 用双层循环把备份的棋盘数据覆盖回全局变量 board
         logic.board[:] = backup
-        if eval > max_eval:
+        if eval > max_eval: # 表示此处以及所有策略中，对于吃子数/得分相同的走法，策略均选择第一种。
             max_eval = eval
             best_move = (r, c)
     return best_move

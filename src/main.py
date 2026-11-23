@@ -91,9 +91,10 @@ while running:
         elif level == 2:
             best_move = ai.get_best_move1(2)
         elif level == 3:
-            best_move = ai.get_best_move3(4, 2)
+            best_move = ai.get_best_move3(2, 2)
         elif level == 4:
-            best_move = ai.get_best_move4(5, 2) # 注意到此处将4改成5时，ai反而弱了很多，与预期的深度增加难度增加不符合。经查询知此现象与奇偶效应有关
+            best_move = ai.get_best_move4(6, 2) # 注意到此处将4改成5时，ai反而弱了很多，与预期的深度增加难度增加不符合。
+            # 经查询知此现象与奇偶效应有关 将深度改为6时，https://125tiantian.github.io/othello/ 经测试，与该网址最高难度ai对局（我方执白）取胜。
         else:
             best_move = None
         if best_move is not None:
@@ -102,8 +103,6 @@ while running:
                 logic.save_history()
                 logic.flip_pieces(r, c, 2)
                 logic.end_turn_processing(2)
-            else:
-                print("AI返回了非法落子，已取消该步。")
         elif not logic.has_valid_move(2):
             logic.end_turn_processing(2)
     # 渲染画面
