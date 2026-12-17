@@ -3,6 +3,7 @@ import sys
 import logic
 import ai
 import ui
+import replay
 
 # 初始化
 pygame.init()
@@ -28,6 +29,13 @@ while running:
                 else:
                     logic.reset_board()
                     game_state = "MENU"
+            elif (event.key == pygame.K_r and game_state == "PLAYING"
+                  and game_mode == 2 and logic.history_boards
+                  and not logic.has_valid_move(1) and not logic.has_valid_move(2)):
+                running = replay.play(screen)
+                logic.reset_board()
+                game_state = "MENU"
+                break
             elif event.key == pygame.K_z and game_state == "PLAYING":
                 if game_mode == 1:  # 双人模式
                     if logic.undo():
@@ -112,6 +120,8 @@ while running:
         ui.draw_level_choose(screen)
     elif game_state == "PLAYING":
         ui.draw_board(screen, logic.current_turn)
+        if game_mode == 2 and not logic.has_valid_move(1) and not logic.has_valid_move(2):
+            replay.draw_hint(screen)
     pygame.display.flip()
 
 pygame.quit()
