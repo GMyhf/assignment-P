@@ -50,7 +50,7 @@ def center(move):
 
 
 def draw_hint(screen):
-    font = pygame.font.SysFont("simhei", 22)
+    font = ui.font(22)
     label = font.render("R  复盘本局", True, LIGHT)
     screen.blit(label, (480, 45))
 
@@ -114,7 +114,7 @@ def play(screen):
     frames, moves = history()
     original_size = screen.get_size()
     screen = pygame.display.set_mode((640, 748))
-    fonts = (pygame.font.SysFont("simhei", 23), pygame.font.SysFont("simhei", 18))
+    fonts = (ui.font(23), ui.font(18))
     clock = pygame.time.Clock()
     index = 0
     playing = True

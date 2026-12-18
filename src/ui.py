@@ -12,9 +12,16 @@ RED = (255, 0, 0)
 YELLOW = (255, 255, 0)
 BLUE = (0, 0, 255)
 
+# 中文字体候选：SimHei 只有 Windows 自带，macOS、Linux 上找不到时
+# pygame 会退回不含汉字的默认字体，中文全成方框。按顺序取第一个装了的。
+CJK_FONTS = "simhei,microsoftyahei,pingfangsc,hiraginosansgb,stheiti,notosanscjksc,wenquanyimicrohei"
+
+def font(size):
+    return pygame.font.SysFont(CJK_FONTS, size)
+
 # 画棋盘
 def draw_board(screen, current_turn):
-    font = pygame.font.SysFont('simhei', 30)
+    text_font = font(30)
     screen.fill(GREEN)
     for i in range(1, 8):
         pygame.draw.line(screen, BLACK, (i * SIZE, 0), (i * SIZE, HEIGHT), 2)
@@ -44,15 +51,15 @@ def draw_board(screen, current_turn):
         status_text = "黑棋回合" if current_turn == 1 else "白棋回合"
         text_color = GRAY
     # 文字渲染
-    text_surface_status = font.render(status_text, True, text_color)
+    text_surface_status = text_font.render(status_text, True, text_color)
     screen.blit(text_surface_status, (10, 10))
-    text_surface_score = font.render(score_text, True, YELLOW)
+    text_surface_score = text_font.render(score_text, True, YELLOW)
     screen.blit(text_surface_score, (10, 50))
 
 # 画菜单
 def draw_menu(screen):
     screen.fill(BLUE)
-    title_font = pygame.font.SysFont('simhei', 60)
+    title_font = font(60)
     title = title_font.render("黑白棋", True, YELLOW)
     title_rect = title.get_rect()
     title_rect.center = (WIDTH // 2, 150)
@@ -61,7 +68,7 @@ def draw_menu(screen):
     rect_pve = pygame.Rect(200, 350, 240, 60)
     pygame.draw.rect(screen, WHITE, rect_pvp)
     pygame.draw.rect(screen, WHITE, rect_pve)
-    mode_font = pygame.font.SysFont('simhei', 30)
+    mode_font = font(30)
     text_pvp = mode_font.render("双人对战", True, BLACK)
     text_pve = mode_font.render("人机对战", True, BLACK)
     # 文字居中
@@ -75,7 +82,7 @@ def draw_menu(screen):
 # 画难度选择页面
 def draw_level_choose(screen):
     screen.fill(BLUE)
-    title_font = pygame.font.SysFont('simhei', 60)
+    title_font = font(60)
     title = title_font.render("选择AI难度", True, YELLOW)
     title_rect = title.get_rect()
     title_rect.center = (WIDTH // 2, 100)
@@ -88,7 +95,7 @@ def draw_level_choose(screen):
     pygame.draw.rect(screen, WHITE, rect_2)
     pygame.draw.rect(screen, WHITE, rect_3)
     pygame.draw.rect(screen, WHITE, rect_4)
-    mode_font = pygame.font.SysFont('simhei', 30)
+    mode_font = font(30)
     text_1 = mode_font.render("简单", True, BLACK)
     text_2 = mode_font.render("中等", True, BLACK)
     text_3 = mode_font.render("进阶", True, BLACK)

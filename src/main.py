@@ -42,13 +42,8 @@ while running:
                         print("悔棋成功！")
                     else:
                         print("无法悔棋！")
-                elif game_mode == 2:  # 人机模式
-                    undo_count = 0
-                    if logic.undo():
-                        undo_count += 1
-                    if logic.current_turn == 2 and logic.undo():
-                        undo_count += 1
-                    if undo_count > 0:
+                elif game_mode == 2:  # 人机模式：退到又轮到玩家（黑）为止
+                    if logic.undo_until(1) > 0:
                         print("悔棋成功！")
                     else:
                         print("无法悔棋！")
@@ -81,6 +76,9 @@ while running:
                 elif game_state == "PLAYING":
                     # 如果游戏已经结束，点击无效
                     if not logic.has_valid_move(1) and not logic.has_valid_move(2):
+                        continue
+                    # 人机模式下白棋归电脑：同一帧里的第二次点击不能替电脑落子
+                    if game_mode == 2 and logic.current_turn == 2:
                         continue
                     mouse_x, mouse_y = event.pos
                     c = mouse_x // SIZE

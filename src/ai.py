@@ -13,6 +13,9 @@ POSITION_WEIGHTS = [
     [100, -20,  10,   5,   5,  10, -20, 100]
 ]
 
+# 终局胜负分：远大于任何位置分之和（权重绝对值总和不到 1000）
+WIN_SCORE = 10000
+
 # 记录吃子数(最佳策略1)
 def count_flip_pieces(r, c, player):
     total_count = 0
@@ -78,6 +81,14 @@ def get_best_move2(player):
 def evaluate_board(player):
     score = 0
     opponent = 3 - player
+    # 终局时胜负已定，直接按子数判输赢；否则位置分高的输棋局面会被当成好局面
+    if logic.game_over():
+        diff = sum(row.count(player) for row in logic.board) - sum(row.count(opponent) for row in logic.board)
+        if diff > 0:
+            return WIN_SCORE + diff
+        if diff < 0:
+            return -WIN_SCORE + diff
+        return 0
     # 遍历整个棋盘，根据每个位置是谁的棋子，进行加分或扣分
     for r in range(8):
         for c in range(8):

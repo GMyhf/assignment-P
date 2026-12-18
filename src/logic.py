@@ -87,6 +87,20 @@ def undo():
     current_turn = old_turn
     return True
 
+def undo_until(player):
+    """连续悔棋，直到又轮到 player 落子（人机模式用）。
+    对手连走多步（中间 player 被跳过）时，只退一两步会停在对手的回合，
+    电脑随即按原样重下，悔棋就等于没悔。返回实际退回的步数。"""
+    count = 0
+    while undo():
+        count += 1
+        if current_turn == player:
+            break
+    return count
+
+def game_over():
+    return not has_valid_move(1) and not has_valid_move(2)
+
 def reset_board():
     global current_turn
     board[:] = [[0 for _ in range(8)] for _ in range(8)]
